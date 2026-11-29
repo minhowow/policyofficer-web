@@ -47,9 +47,9 @@ export const SITE = {
     reviewMissing: "검토 결과를 받지 못했습니다.",
     /** 검토를 켜기 전에 돈 분석(그 커밋의 review 가 없다). */
     reviewNone: "이 분석에는 검토 결과가 없습니다.",
-    searchPlaceholder: "저장소 이름이나 설명 (예: kids-signup)",
+    searchPlaceholder: "저장소 이름이나 GitHub 주소 (예: owner/repo)",
     /** 자리표시 글이 입력창에 다 들어가지 않는 좁은 화면(320~340px)의 짧은 글. 글자 크기는 줄이지 않는다(16px). */
-    searchPlaceholderShort: "저장소 이름이나 설명",
+    searchPlaceholderShort: "저장소 이름이나 GitHub 주소",
   },
   /**
    * 이 사이트의 실행기가 아니라 CLI 로 미리 돌려 넣은 분석(2026-11-25 오너 지시)의 이름표. 서비스가 요청받아 돌린 분석과 다르다는 것을

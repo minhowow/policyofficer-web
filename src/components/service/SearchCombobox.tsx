@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 import { showNavigationPending } from "@/components/HeaderBehavior";
 import { Icon } from "@/components/Icon";
 import { repoHref, searchHref } from "@/lib/service/href";
-import { isRepoFullName } from "@/lib/service/names";
+import { isRepoFullName, repoFromGitHubUrl } from "@/lib/service/names";
 import { formatKst } from "@/lib/service/steps";
 import {
   cleanSuggestText,
@@ -47,7 +47,8 @@ import { SITE } from "@/lib/site";
  * - 고른 줄은 줄의 열쇠(`s:owner/name`, `g:owner/name`, `all`)로 기억한다. 늦게 온 GitHub 결과가 줄을 밀어도 고른 줄이 바뀌지 않고,
  *   줄의 id 도 열쇠에서 나와 aria-activedescendant 가 같은 줄을 따라간다.
  * - 한글을 조합하는 동안(isComposing, keyCode 229)은 묻지 않고 Enter·↑↓ 도 받지 않는다. 조합이 끝나면 친 것으로 본다.
- * - ↑↓ 로 줄을 고르고(끝에서 돈다), Enter 는 고른 줄로 간다(목록을 닫고 간다). 고른 줄이 없으면 양식을 보낸다(비면 /search/).
+ * - ↑↓ 로 줄을 고르고(끝에서 돈다), Enter 는 고른 줄로 간다(목록을 닫고 간다). 고른 줄이 없으면 양식을 보낸다(비면 /search/,
+ *   GitHub 저장소 주소면 그 저장소 쪽으로. 2026-11-29 web19). 주소는 `owner/name` 으로 바꿔 묻는다(`cleanSuggestText`).
  *   Esc 는 목록을 닫고, 닫혀 있으면 친 글자를 지운다. Tab 과 초점이 떠나면 닫는다.
  * - 첫 화면(`home`): 빈 검색창에서 ↓ 는 아래 최근 분석의 첫 줄로, 그 목록 안에서 ↑↓ 는 줄 사이로, 첫 줄에서 ↑ 는 검색창으로.
  *   좁은 화면(599px 이하 또는 높이 479px 이하)에서 초점이 있는 동안 표지를 줄여 위로 올린다(`data-mode="search"`. CSS 만, 옮겨
@@ -580,10 +581,12 @@ export function SearchCombobox({ variant, id, label, defaultValue }: Props) {
     role: "search",
     "aria-label": label,
     onSubmit: (event: FormEvent<HTMLFormElement>) => {
-      // 빈 채로 보내면 검색 쪽의 빈 상태로(주소에 빈 q 를 남기지 않는다).
-      if ((inputRef.current?.value.trim() ?? "") === "") {
+      // 빈 채로 보내면 검색 쪽의 빈 상태로(주소에 빈 q 를 남기지 않는다). GitHub 저장소 주소면 그 저장소 쪽으로.
+      const value = inputRef.current?.value.trim() ?? "";
+      const repo = repoFromGitHubUrl(value);
+      if (value === "" || repo) {
         event.preventDefault();
-        leave("/search/");
+        leave(repo ? repoHref(repo.owner, repo.name) : "/search/");
         return;
       }
       clearHeader();

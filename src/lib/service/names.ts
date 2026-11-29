@@ -21,5 +21,17 @@ export function isRepoFullName(owner: string, repo: string): boolean {
   return isOwnerName(owner) && isRepoName(repo);
 }
 
+/**
+ * 검색창에 넣은 GitHub 저장소 주소에서 계정·저장소 이름을 꺼낸다(2026-11-29 web19: 포스터·영상이 "GitHub 저장소 주소만 넣어"라고
+ * 말한다). 받는 꼴: `github.com/O/R` 과 `www.github.com/O/R`, 그 앞에 `https`·`http` 머리가 붙은 것, 끝의 `/`·`.git`, 뒤에 붙은
+ * 경로(`/tree/…`, `/blob/…` 등)·`?…`·`#…`. 앞뒤 빈칸은 뗀다. 머리(`https`, `github.com`)만 대소문자를 가리지 않고, 이름은 친
+ * 그대로 둔다. 이름 규칙(`isRepoFullName`)에 맞지 않거나 주소 꼴이 아니면 null.
+ */
+export function repoFromGitHubUrl(text: string): { owner: string; name: string } | null {
+  const match = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#\s]+)\/([^/?#\s]+?)(?:\.git)?(?:[/?#]\S*)?$/i.exec(text.trim());
+  if (!match || !isRepoFullName(match[1], match[2])) return null;
+  return { owner: match[1], name: match[2] };
+}
+
 /** 검색어의 길이 상한. GitHub 검색은 256자를 넘는 질의를 받지 않는다. */
 export const MAX_QUERY_LENGTH = 256;

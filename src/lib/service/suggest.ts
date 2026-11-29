@@ -1,4 +1,4 @@
-import { isOwnerName, isRepoName } from "./names";
+import { isOwnerName, isRepoName, repoFromGitHubUrl } from "./names";
 
 /**
  * 자동 완성(docs/redesign.md 5장)의 데이터 모양과 순수 함수. 서버(`src/server/api.ts` 의 `getSuggestions`, 저장소 구현)와 브라우저
@@ -72,14 +72,17 @@ export interface SuggestResponse {
 
 /**
  * 받은 질의를 다듬는다: 제어 문자와 보이지 않는 서식 문자를 빼고, 빈칸을 하나로, 앞뒤를 자르고, 빗금 둘레의 빈칸을 뗀다
- * (`example-org / kids` 처럼 화면에 보이는 대로 쳐도 `example-org/kids`). 길이는 `SUGGEST_MAX_LENGTH` 까지.
+ * (`example-org / kids` 처럼 화면에 보이는 대로 쳐도 `example-org/kids`). GitHub 저장소 주소면 `owner/name` 으로 바꾼다
+ * (`repoFromGitHubUrl`). 길이는 `SUGGEST_MAX_LENGTH` 까지.
  */
 export function cleanSuggestText(raw: string | null | undefined): string {
   if (!raw) return "";
   const visible = Array.from(raw)
     .filter((char) => !isInvisible(char.codePointAt(0)!))
     .join("");
-  return Array.from(visible.replace(/\s+/g, " ").trim().replace(/\s*\/\s*/g, "/"))
+  const text = visible.replace(/\s+/g, " ").trim().replace(/\s*\/\s*/g, "/");
+  const repo = repoFromGitHubUrl(text);
+  return Array.from(repo ? `${repo.owner}/${repo.name}` : text)
     .slice(0, SUGGEST_MAX_LENGTH)
     .join("")
     .trim();

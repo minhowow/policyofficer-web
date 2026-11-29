@@ -432,6 +432,35 @@ describe("머리글과 검색 쪽의 검색창", () => {
     expect(outside).toEqual([]);
   });
 
+  it("GitHub 저장소 주소(2026-11-29 web19): owner/name 으로 묻고 그 저장소가 첫 줄이다. 고른 줄 없이 Enter 는 그 저장소 쪽으로", async () => {
+    // 이 사이트에서 분석된 저장소(첫 화면).
+    const home = await open("/");
+    await home.page.locator("#home-q").focus();
+    await home.page.keyboard.type("https://github.com/example-org/kids-signup/tree/main");
+    await settled(home.page, "home-q");
+    expect(await home.page.locator("#home-q-list [role=option] .cbx-nm").first().textContent()).toBe("example-org / kids-signup");
+    expect(await home.page.locator("#home-q-list .cbx-all-q").textContent()).toBe("‘example-org/kids-signup’ 전체 검색");
+    expect(await home.page.locator("main .cbx-status").count()).toBe(0);
+    await home.page.keyboard.press("Enter");
+    await home.page.waitForURL(`${site.origin}/r/example-org/kids-signup/`);
+    expect(home.outside).toEqual([]);
+
+    // 분석된 적이 없는 저장소(머리글). 대소문자는 지금 규칙대로(저장소 쪽 주소는 소문자).
+    const header = await open("/policy/");
+    await header.page.locator("#site-q").focus();
+    await header.page.keyboard.type("www.github.com/Example-Org/Night-Push.git");
+    await settled(header.page, "site-q");
+    expect(await header.page.locator("#site-q-list [role=option] .cbx-nm").first().textContent()).toBe("example-org / night-push");
+    await header.page.keyboard.press("Enter");
+    await header.page.waitForURL(`${site.origin}/r/example-org/night-push/`);
+
+    // 검색 쪽의 돋보기 단추로 보내도 같다.
+    const searchPage = await open("/search/");
+    await searchPage.page.locator("#search-page-q").fill("github.com/Example-Studio/GenAI-Chat/");
+    await searchPage.page.locator("main .search button[type=submit]").click();
+    await searchPage.page.waitForURL(`${site.origin}/r/example-studio/genai-chat/`);
+  });
+
   it("검색 쪽의 검색창: 빈 초점에는 펼치지 않고, 치면 본문의 펼침 목록이 열린다", async () => {
     const { page } = await open("/search/");
     await page.locator("#search-page-q").focus();
@@ -459,6 +488,11 @@ describe("머리글과 검색 쪽의 검색창", () => {
     await page.locator("#home-q").press("Enter");
     await page.waitForURL(`${site.origin}/search/?q=kids`);
     expect(await page.locator(".repo-row .repo-link").allTextContents()).toEqual(["example-org / kids-signup"]);
+    // GitHub 저장소 주소는 검색 쪽이 그 저장소 쪽으로 보낸다.
+    await page.goto(`${site.origin}/`, { waitUntil: "networkidle" });
+    await page.locator("#home-q").fill("https://github.com/example-org/kids-signup");
+    await page.locator("#home-q").press("Enter");
+    await page.waitForURL(`${site.origin}/r/example-org/kids-signup/`);
   });
 });
 

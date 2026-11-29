@@ -13,6 +13,7 @@ import {
   type GitHubSuggestQuery,
   type SiteSuggestion,
 } from "@/lib/service/suggest";
+import { repoFromGitHubUrl } from "@/lib/service/names";
 import nextConfig from "../next.config";
 import { matchesSearch, parseSearchQuery, STUB_REPOSITORIES } from "../scripts/github-stub.mjs";
 
@@ -33,6 +34,37 @@ describe("질의 다듬기 (cleanSuggestText)", () => {
     expect(cleanSuggestText("example-org / kids")).toBe("example-org/kids");
     expect(cleanSuggestText(null)).toBe("");
     expect(Array.from(cleanSuggestText("가".repeat(300)))).toHaveLength(SUGGEST_MAX_LENGTH);
+  });
+
+  it("GitHub 저장소 주소는 owner/name 으로 바꾼다(2026-11-29 web19). 이름의 대소문자는 친 그대로", () => {
+    for (const url of [
+      "https://github.com/Vactor0911/jobtalk",
+      "http://github.com/Vactor0911/jobtalk",
+      "github.com/Vactor0911/jobtalk",
+      "www.github.com/Vactor0911/jobtalk",
+      "https://www.github.com/Vactor0911/jobtalk/",
+      "https://github.com/Vactor0911/jobtalk.git",
+      "https://github.com/Vactor0911/jobtalk.git/",
+      "https://github.com/Vactor0911/jobtalk/tree/main/src",
+      "https://github.com/Vactor0911/jobtalk/blob/main/README.md#L3",
+      "https://github.com/Vactor0911/jobtalk?tab=readme-ov-file",
+      "https://github.com/Vactor0911/jobtalk#readme",
+      "HTTPS://GitHub.com/Vactor0911/jobtalk",
+      "  https://github.com/Vactor0911/jobtalk \n",
+    ]) {
+      expect(cleanSuggestText(url), url).toBe("Vactor0911/jobtalk");
+      expect(repoFromGitHubUrl(url), url).toEqual({ owner: "Vactor0911", name: "jobtalk" });
+    }
+    // 긴 경로가 붙어도 자르기 전에 바꾼다.
+    expect(cleanSuggestText(`https://github.com/example-org/kids-signup/blob/main/${"a/".repeat(80)}x.ts`)).toBe("example-org/kids-signup");
+    // 점이 든 이름(.git 만 뗀다).
+    expect(repoFromGitHubUrl("github.com/example-labs/plain.utils.git")).toEqual({ owner: "example-labs", name: "plain.utils" });
+    expect(repoFromGitHubUrl("github.com/o/name.github.io")).toEqual({ owner: "o", name: "name.github.io" });
+    // 저장소 주소가 아닌 것은 그대로 둔다.
+    for (const text of ["Vactor0911/jobtalk", "github.com/Vactor0911", "https://github.com/", "https://gitlab.com/o/r", "https://github.com.evil.test/o/r", "https://github.com/o/r x", "https://github.com/o%2F/r", "https://github.com/o/.."]) {
+      expect(repoFromGitHubUrl(text), text).toBeNull();
+    }
+    expect(cleanSuggestText("github.com/Vactor0911")).toBe("github.com/Vactor0911");
   });
 });
 
